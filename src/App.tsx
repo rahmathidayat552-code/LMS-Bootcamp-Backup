@@ -1,0 +1,110 @@
+import React from 'react';
+import { HashRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ThemeProvider } from './contexts/ThemeContext';
+import Layout from './components/Layout';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import Dashboard from './pages/Dashboard';
+import Users from './pages/admin/Users';
+import Kelas from './pages/admin/Kelas';
+import ModulList from './pages/guru/Modul';
+import ModulForm from './pages/guru/ModulForm';
+import ModulSiswaList from './pages/siswa/ModulList';
+import ModulSiswaDetail from './pages/siswa/ModulDetail';
+import Settings from './pages/Settings';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { Toaster } from 'sonner';
+
+const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode, allowedRoles?: string[] }) => {
+  const { user, profile, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center">Memuat...</div>;
+  }
+
+  if (!user || !profile) {
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  }
+
+  if (allowedRoles && !allowedRoles.includes(profile.role)) {
+    return <Navigate to="/" replace />;
+  }
+
+  return <>{children}</>;
+};
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <ThemeProvider>
+        <AuthProvider>
+          <Router>
+          <Toaster position="top-right" richColors />
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            
+            <Route path="/" element={
+              <ProtectedRoute>
+                <Layout />
+              </ProtectedRoute>
+            }>
+              <Route index element={<Dashboard />} />
+              
+              {/* Admin Routes */}
+              <Route path="admin/users" element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <Users />
+                </ProtectedRoute>
+              } />
+              <Route path="admin/kelas" element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <Kelas />
+                </ProtectedRoute>
+              } />
+              
+              {/* Guru Routes */}
+              <Route path="guru/modul" element={
+                <ProtectedRoute allowedRoles={['GURU']}>
+                  <ModulList />
+                </ProtectedRoute>
+              } />
+              <Route path="guru/modul/create" element={
+                <ProtectedRoute allowedRoles={['GURU']}>
+                  <ModulForm />
+                </ProtectedRoute>
+              } />
+              <Route path="guru/modul/:id" element={
+                <ProtectedRoute allowedRoles={['GURU']}>
+                  <ModulForm />
+                </ProtectedRoute>
+              } />
+              
+              {/* Siswa Routes */}
+              <Route path="siswa/modul" element={
+                <ProtectedRoute allowedRoles={['SISWA']}>
+                  <ModulSiswaList />
+                </ProtectedRoute>
+              } />
+              <Route path="siswa/modul/:id" element={
+                <ProtectedRoute allowedRoles={['SISWA']}>
+                  <ModulSiswaDetail />
+                </ProtectedRoute>
+              } />
+
+              {/* Shared Routes */}
+              <Route path="pengaturan" element={
+                <ProtectedRoute allowedRoles={['ADMIN', 'GURU', 'SISWA']}>
+                  <Settings />
+                </ProtectedRoute>
+              } />
+            </Route>
+          </Routes>
+        </Router>
+        </AuthProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
+  );
+}
